@@ -25,7 +25,10 @@ files() { adb shell 'ls -l /sdcard/Download/VideoSaver 2>/dev/null' | grep -cE '
 save() {  # name, link, quality (optional): returns 0 when one more file has been saved
   local before; before=$(files)
   share "$2"
-  for i in $(seq 1 24); do sleep 5; if [ -n "${3:-}" ]; then tap "$3" || continue; sleep 2; fi; if tap "Download all ("; then break; fi; done
+  for i in $(seq 1 24); do sleep 5
+    # The emulator updates Google Play services in the background, and Android then closes apps using it.
+    adb shell pidof app.videosaver >/dev/null || { echo "$1: app was closed, sharing again"; share "$2"; continue; }
+    if [ -n "${3:-}" ]; then tap "$3" || continue; sleep 2; fi; if tap "Download all ("; then break; fi; done
   shot "$1-found"
   for i in $(seq 1 24); do sleep 5; if [ "$(files)" -gt "$before" ]; then shot "$1-saved"; echo "$1: saved"; return 0; fi; done
   shot "$1-failed"; echo "$1: no file"; return 1
