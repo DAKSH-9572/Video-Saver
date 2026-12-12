@@ -1,7 +1,7 @@
 import SwiftUI
 import WebKit
 
-private let site = URL(string: "__SITE__")!
+private let site = URL(string: "https://video-saver-sage.vercel.app")!
 
 @main
 struct VideoSaverApp: App {
