@@ -1,0 +1,24 @@
+name: VideoSaver
+options:
+  bundleIdPrefix: app.videosaver
+  deploymentTarget: { iOS: "15.0" }
+targets:
+  VideoSaver:
+    type: application
+    platform: iOS
+    sources: [VideoSaver]
+    info:
+      path: VideoSaver/Info.plist
+      properties:
+        CFBundleDisplayName: Video Saver
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSPhotoLibraryAddUsageDescription: Lets you save downloaded videos to Photos.
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: app.videosaver.ios
+      TARGETED_DEVICE_FAMILY: "1,2"
+      SWIFT_VERSION: "5.0"
+      MARKETING_VERSION: "1.0"
+      CURRENT_PROJECT_VERSION: "1"
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

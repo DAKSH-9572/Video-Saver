@@ -1,0 +1,6 @@
+<resources>
+    <color name="brand">#0071E3</color>
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorAccent">@color/brand</item>
+    </style>
+</resources>
