@@ -80,6 +80,7 @@
       const best = (info.formats || []).filter(f => f.height).sort((a, b) => b.height - a.height || (b.tbr || 0) - (a.tbr || 0))[0];
       const q = best ? Math.min(best.height, best.width || best.height) : 0;
       options = [{id:'best', label:q ? q + 'p' : 'Best', height:q, tags:['Best quality'], ext:'mp4', codec:'', size:null, kind:'video'}, MP3];
+      if ((info.formats || []).length && info.formats.every(f => f.acodec === 'none')) options.pop();   // silent video
     }
     return {playlist:false, platform:plat, title:info.title || (info.description || '').slice(0, 80) || 'Video', uploader:info.uploader || info.channel || '',
       duration:info.duration, thumbnail:info.thumbnail, views:info.view_count, upload_date:info.upload_date, url:info.webpage_url || url, options};

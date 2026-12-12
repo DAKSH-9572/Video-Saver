@@ -1,5 +1,4 @@
 flask>=3.0
 yt-dlp[default]
-# Only for hosting (Vercel): bundled ffmpeg and JavaScript runtime
+# Only for hosting (Vercel): bundled ffmpeg
 imageio-ffmpeg; sys_platform == "linux" and platform_machine == "x86_64"
-deno; sys_platform == "linux" and platform_machine == "x86_64"

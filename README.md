@@ -1,6 +1,6 @@
 # Video Saver
 
-Live site: https://video-saver-sage.vercel.app
+Live site: https://video-saver-jade.vercel.app
 
 Save YouTube and Instagram videos in the quality they were uploaded in.
 Only save videos you made, or have permission to keep.
@@ -9,7 +9,7 @@ Only save videos you made, or have permission to keep.
 |---|---|---|---|
 | **Windows PC** | On your computer | Yes | None |
 | **Android app** | On your phone | Yes | None |
-| **Website / iPhone** | On the web server | Often refused by YouTube | 220 MB, 5 minutes |
+| **Website / iPhone** | On the web server | Usually refused by YouTube | 220 MB, 5 minutes |
 
 YouTube refuses many requests that come from web servers ("Sign in to confirm you're not a bot").
 That is decided by YouTube and can't be fixed in this code. The PC and Android apps use your own

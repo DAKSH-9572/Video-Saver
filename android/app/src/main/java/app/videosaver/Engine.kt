@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.MimeTypeMap
 import android.widget.Toast
@@ -39,7 +40,8 @@ class Engine(private val activity: MainActivity) {
                 if (System.currentTimeMillis() - prefs.getLong("updated", 0) > 86_400_000L) runCatching {
                     YoutubeDL.getInstance().updateYoutubeDL(app, YoutubeDL.UpdateChannel._STABLE)
                     prefs.edit().putLong("updated", System.currentTimeMillis()).apply()
-                }
+                }.onFailure { Log.w(TAG, "engine update failed", it) }
+                Log.i(TAG, "engine ready, yt-dlp ${version()}")
             } catch (e: Throwable) {
                 initError = "The download engine could not start: ${e.message}"
             } finally {
@@ -58,6 +60,7 @@ class Engine(private val activity: MainActivity) {
             val data = work()
             reply(id) { put("data", data) }
         } catch (e: Throwable) {
+            Log.w(TAG, e.message?.take(3000) ?: e.toString())
             reply(id) { put("error", clean(e.message)) }
         }
     }
@@ -72,10 +75,12 @@ class Engine(private val activity: MainActivity) {
     fun info(id: String, arg: String) = task(id) {
         val a = JSONObject(arg)
         val req = YoutubeDLRequest(a.getString("url"))
-            .addOption("--dump-single-json").addOption("--no-warnings")
+            .addOption("--dump-single-json")
         if (a.optBoolean("flat")) req.addOption("--flat-playlist").addOption("--playlist-end", 300)
         else req.addOption("--no-playlist")
-        JSONObject(YoutubeDL.getInstance().execute(req, id).out)
+        val res = YoutubeDL.getInstance().execute(req, id)
+        if (res.err.isNotBlank()) Log.i(TAG, res.err.take(2000))
+        JSONObject(res.out)
     }
 
     @JavascriptInterface
@@ -174,5 +179,8 @@ class Engine(private val activity: MainActivity) {
         JSONObject().put("message", if (status == YoutubeDL.UpdateStatus.DONE) "Engine updated" else "Already up to date")
     }
 
-    private companion object { val SPEED = Regex("""at\s+([\d.]+\w+/s)""") }
+    private companion object {
+        const val TAG = "VideoSaver"
+        val SPEED = Regex("""at\s+([\d.]+\w+/s)""")
+    }
 }

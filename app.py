@@ -177,19 +177,6 @@ def _script_dirs():
     return out
 
 
-def _wheel_deno():
-    """The `deno` pip package (used when hosted) may not put its program on PATH."""
-    try:
-        import deno
-        pkg = Path(deno.__file__).resolve().parent
-        for p in (pkg.parent / "bin" / "deno", pkg.parent.parent.parent.parent / "bin" / "deno"):
-            if p.exists():
-                return _executable(p, "deno")
-        return deno.find_deno_bin()
-    except Exception:
-        return None
-
-
 def _executable(path, name):
     """Return a runnable path. If the deployment lost the +x bit, run from a copy in temp."""
     if os.access(path, os.X_OK):
@@ -209,7 +196,7 @@ def find_js_runtime():
     home = Path.home()
     local = Path(os.environ.get("LOCALAPPDATA", home))
     candidates = {
-        "deno": [shutil.which("deno"), _wheel_deno(), home / ".deno" / "bin" / "deno.exe", home / ".deno" / "bin" / "deno",
+        "deno": [shutil.which("deno"), home / ".deno" / "bin" / "deno.exe", home / ".deno" / "bin" / "deno",
                  local / "Microsoft" / "WinGet" / "Links" / "deno.exe",
                  *[d / "deno.exe" for d in _script_dirs()]],
         "node": [shutil.which("node"), Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "nodejs" / "node.exe"],
@@ -260,13 +247,17 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 def clean_err(e):
     s = ANSI.sub("", str(e)).strip()
     s = re.sub(r"^(ERROR:\s*)+", "", s)
+    if "unable to obtain file audio codec" in s:
+        return "This video has no sound, so there is nothing to save as audio."
+    if HOSTED and "not a bot" in s:            # yt-dlp's own text is advice for its command line
+        return "YouTube refused the website's request."
     return s.splitlines()[-1][:400] if s else "Unknown error"
 
 
 def hosted_hint(m, plat):
     if "too large for the website" in m:
         return "Pick a lower quality, or use the Android or PC app. They have no size limit."
-    if plat == "youtube" and any(k in m for k in ("not a bot", "http error 403", "http error 429", "sign in", "login",
+    if plat == "youtube" and any(k in m for k in ("refused the website", "http error 403", "http error 429", "sign in", "login",
                                                    "failed to extract", "requested format is not available")):
         return "YouTube refuses requests from web servers. Use the Android or PC app for YouTube: they download over your own internet."
     if plat == "instagram" and any(k in m for k in ("login", "rate-limit", "rate limit", "private", "empty media", "401", "403", "429")):
@@ -470,6 +461,8 @@ def api_info():
                     "ext": "mp4", "codec": "", "size": None, "kind": "video"},
                    {"id": "mp3", "label": "MP3", "height": 0, "tags": ["Audio"], "ext": "mp3",
                     "codec": "", "size": None, "kind": "audio"}]
+        if info.get("formats") and all(f.get("acodec") == "none" for f in info["formats"]):
+            options.pop()                      # silent video: there is no sound to turn into an MP3
 
     title = info.get("title") or (info.get("description") or "")[:80] or "Video"
     return jsonify(playlist=False, platform=plat, title=title,

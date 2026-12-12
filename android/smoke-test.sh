@@ -7,14 +7,14 @@ adb logcat -c
 
 share() { adb shell "am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '$1' -n app.videosaver/.MainActivity" >/dev/null; }
 shot() { adb exec-out screencap -p > "smoke/$1.png"; }
-tap() {  # tap the first button with exactly this label
+tap() {  # tap the first button whose label starts like this
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 1
   adb pull /sdcard/ui.xml smoke/ui.xml >/dev/null 2>&1 || return 1
   local at; at=$(python3 - "$1" <<'PY'
 import re, sys
 import xml.etree.ElementTree as ET
 for n in ET.parse("smoke/ui.xml").iter("node"):
-    if (n.get("text") or n.get("content-desc") or "").strip() == sys.argv[1] and n.get("class", "").endswith("Button"):
+    if (n.get("text") or n.get("content-desc") or "").strip().startswith(sys.argv[1]) and n.get("enabled") == "true" and n.get("class", "").endswith("Button"):
         a, b, c, d = map(int, re.findall(r"\d+", n.get("bounds")))
         if d > b: print((a + c) // 2, (b + d) // 2); break
 PY
@@ -25,7 +25,7 @@ files() { adb shell 'ls -l /sdcard/Download/VideoSaver 2>/dev/null' | grep -cE '
 save() {  # name, link: returns 0 when one more file has been saved
   local before; before=$(files)
   share "$2"
-  for i in $(seq 1 24); do sleep 5; if tap Download; then break; fi; done
+  for i in $(seq 1 24); do sleep 5; if tap "Download all ("; then break; fi; done
   shot "$1-found"
   for i in $(seq 1 24); do sleep 5; if [ "$(files)" -gt "$before" ]; then shot "$1-saved"; echo "$1: saved"; return 0; fi; done
   shot "$1-failed"; echo "$1: no file"; return 1
@@ -39,5 +39,7 @@ adb shell am force-stop app.videosaver
 save youtube 'https://www.youtube.com/watch?v=jNQXAC9IVRw' || echo "::warning::YouTube download did not finish on the test machine"
 adb shell ls -l /sdcard/Download/VideoSaver || true
 adb logcat -d > smoke/logcat.txt
+echo "--- app log"; grep " VideoSaver: " smoke/logcat.txt | cut -c1-600 || true
+echo "--- same video, plain yt-dlp on this machine"; pip install -q "yt-dlp[default]" && yt-dlp --js-runtimes node -O "%(title)s" "https://www.youtube.com/watch?v=jNQXAC9IVRw" || true
 if grep -qE "FATAL EXCEPTION|Uncaught" smoke/logcat.txt; then grep -A20 -E "FATAL EXCEPTION|Uncaught" smoke/logcat.txt | head -60; exit 1; fi
 [ "$plain" = ok ]

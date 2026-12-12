@@ -512,7 +512,7 @@ button,.chip,.sw,.switch{touch-action:manipulation;-webkit-tap-highlight-color:t
       </div>
       <div class="only-hosted">
         <h3 class="sec" id="apps">Get the app</h3>
-        <p class="sec-p">YouTube often refuses requests from websites. The Android and PC apps use your own internet, so they are the reliable choice.</p>
+        <p class="sec-p">YouTube refuses most requests from websites, so this page is best for Instagram. For YouTube, use the Android or PC app: they download over your own internet.</p>
         <div class="devs">
           <div class="dev best"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg><h4>Android</h4><p>Downloads on the phone itself, with no size limit. Works for YouTube and Instagram.</p><a class="btn sm" id="apkLink" href="https://github.com/DAKSH-9572/Video-Saver/releases/latest/download/VideoSaver.apk">Download APK</a></div>
           <div class="dev"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 7.5L12 3.5l4 4M7 11H5.5v9.5h13V11H17"/></svg><h4>iPhone</h4><p>Open this page in Safari, tap Share, then Add to Home Screen. It opens like an app.</p><button class="btn soft sm" id="iosBtn">Show me how</button></div>
@@ -851,7 +851,7 @@ function cardHtml(r){
       <div class="chips">${'<div class="skel" style="width:88px;height:54px;border-radius:12px;flex-shrink:0"></div>'.repeat(5)}</div></div>`;
   if (r.status === 'error') return `
     <div class="card"><div class="err-card"><span class="ic">${I.alert}</span>
-      <div style="flex:1;min-width:0"><div class="e">${esc(r.err)}</div>${r.hint?`<div class="h">${esc(r.hint)}</div>`:''}<div class="u">${esc(r.url)}</div></div>
+      <div style="flex:1;min-width:0"><div class="e">${esc(r.err)}</div>${r.hint?`<div class="h">${esc(r.hint)}</div>`:''}<div class="u">${esc(r.url)}</div>${mode === 'hosted' && platOf(r.url) === 'youtube' ? `<a class="btn sm" style="margin-top:12px;text-decoration:none" href="${$('#apkLink').href}">Get the Android app</a>` : ''}</div>
       <button class="icon-btn" data-retry="${r.key}" title="Try again">${I.retry}</button>
       <button class="icon-btn" data-rm="${r.key}" title="Remove">${I.x}</button></div></div>`;
   if (r.status === 'playlist') { const d = r.data; return `
