@@ -169,6 +169,7 @@ textarea::placeholder{color:var(--faint)}
 /* ================= results ================= */
 .toolbar{display:none;align-items:center;justify-content:space-between;gap:10px;margin:34px 0 14px;flex-wrap:wrap}
 .toolbar.show{display:flex}
+.toolbar{scroll-margin-top:72px}
 .toolbar .lbl{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .toolbar .grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 select{appearance:none;-webkit-appearance:none;font-size:13px;font-weight:500;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238e8e93' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat right 11px center;border:0;border-radius:980px;padding:7px 30px 7px 14px;cursor:pointer;outline:0}
@@ -461,7 +462,7 @@ button,.chip,.sw,.switch{touch-action:manipulation;-webkit-tap-highlight-color:t
     <form class="box" id="form" autocomplete="off">
       <textarea id="links" rows="1" placeholder="Paste links here…" spellcheck="false"></textarea>
       <div class="box-foot">
-        <div class="count" id="count">One link per line</div>
+        <div class="count" id="count"><span class="hide-sm">One link per line</span></div>
         <button type="button" class="btn plain sm" id="paste">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>Paste</button>
         <button class="btn" id="go">Find videos <span class="kbd hide-sm">Ctrl ↵</span></button>
@@ -745,7 +746,7 @@ function grow(){
   ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 240)+'px';
   const links = parseLinks(ta.value), n = links.length;
   const yt = links.filter(u => platOf(u) === 'youtube').length, ig = links.filter(u => platOf(u) === 'instagram').length;
-  $('#count').innerHTML = n ? `<b>${n}</b> link${n>1?'s':''}${yt?`<span class="pchip">${yt} YouTube</span>`:''}${ig?`<span class="pchip">${ig} Instagram</span>`:''}` : 'One link per line';
+  $('#count').innerHTML = n ? `<b>${n}</b> link${n>1?'s':''}${yt?`<span class="pchip">${yt} YouTube</span>`:''}${ig?`<span class="pchip">${ig} Instagram</span>`:''}` : '<span class="hide-sm">One link per line</span>';
   $('#go').disabled = !n;
 }
 ta.addEventListener('input', grow);
@@ -799,6 +800,7 @@ function addUrls(links){
   const items = fresh.map(url => ({key: ++seq, url, status:'loading'}));
   results = [...items, ...results];
   renderResults();
+  $('#toolbar').scrollIntoView({behavior:'smooth', block:'nearest'}); if (innerWidth <= 640) setTimeout(() => $('#toolbar').scrollIntoView({behavior:'smooth', block:'start'}), 60);
   runLimited(items, 4, fetchInfo);
 }
 async function runLimited(items, n, fn){
@@ -1198,7 +1200,7 @@ $('#ckFile').onchange = async () => {
 $('#ckRemove').onclick = async () => { await api('/api/cookies', {method:'DELETE'}); toast('Cookies removed'); loadHealth(); };
 
 // Android: a link shared from another app
-window.vsShare = text => { const links = parseLinks(text); go('new'); if (links.length) addUrls(links); else toast('No link found in what you shared', 'bad'); };
+window.vsShare = text => { const links = parseLinks(text); if (tab !== 'new') go('new'); if (links.length) addUrls(links); else toast('No link found in what you shared', 'bad'); };
 $('#engBtn').onclick = async () => {
   const b = $('#engBtn'); b.disabled = true; b.textContent = 'Updating…';
   try { toast((await api('/api/update', {method:'POST'})).output); } catch (e) { toast(e.message, 'bad'); }

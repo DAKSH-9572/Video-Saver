@@ -1,15 +1,43 @@
 #!/usr/bin/env bash
-# Installs the APK on an emulator, shares a Creative Commons video to it, and checks the app stays up.
+# Installs the APK on an emulator, shares links to it, taps Download and checks real files arrive.
 set -eu
 mkdir -p smoke
 adb install -r VideoSaver.apk
 adb logcat -c
+
+share() { adb shell "am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '$1' -n app.videosaver/.MainActivity" >/dev/null; }
+shot() { adb exec-out screencap -p > "smoke/$1.png"; }
+tap() {  # tap the first button with exactly this label
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 1
+  adb pull /sdcard/ui.xml smoke/ui.xml >/dev/null 2>&1 || return 1
+  local at; at=$(python3 - "$1" <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+for n in ET.parse("smoke/ui.xml").iter("node"):
+    if (n.get("text") or n.get("content-desc") or "").strip() == sys.argv[1] and n.get("class", "").endswith("Button"):
+        a, b, c, d = map(int, re.findall(r"\d+", n.get("bounds")))
+        if d > b: print((a + c) // 2, (b + d) // 2); break
+PY
+)
+  [ -n "$at" ] && adb shell input tap $at
+}
+files() { adb shell 'ls -l /sdcard/Download/VideoSaver 2>/dev/null' | grep -cE '\.(mp4|webm|mkv|m4a|mp3)' || true; }
+save() {  # name, link: returns 0 when one more file has been saved
+  local before; before=$(files)
+  share "$2"
+  for i in $(seq 1 24); do sleep 5; if tap Download; then break; fi; done
+  shot "$1-found"
+  for i in $(seq 1 24); do sleep 5; if [ "$(files)" -gt "$before" ]; then shot "$1-saved"; echo "$1: saved"; return 0; fi; done
+  shot "$1-failed"; echo "$1: no file"; return 1
+}
+
 adb shell am start -W -n app.videosaver/.MainActivity
-sleep 15
-adb exec-out screencap -p > smoke/1-home.png
-adb shell "am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' -n app.videosaver/.MainActivity"
-sleep 90
-adb exec-out screencap -p > smoke/2-shared-link.png
+sleep 20; shot home
+save plain 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4' && plain=ok || plain=bad
+adb shell am force-stop app.videosaver
+# YouTube may refuse the test machine because it is in a data centre, so this one only warns.
+save youtube 'https://www.youtube.com/watch?v=jNQXAC9IVRw' || echo "::warning::YouTube download did not finish on the test machine"
+adb shell ls -l /sdcard/Download/VideoSaver || true
 adb logcat -d > smoke/logcat.txt
 if grep -qE "FATAL EXCEPTION|Uncaught" smoke/logcat.txt; then grep -A20 -E "FATAL EXCEPTION|Uncaught" smoke/logcat.txt | head -60; exit 1; fi
-adb shell pidof app.videosaver
+[ "$plain" = ok ]
